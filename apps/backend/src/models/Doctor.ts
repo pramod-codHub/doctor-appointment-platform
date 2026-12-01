@@ -14,6 +14,10 @@ export interface IDoctor extends Document {
   }[];
 
   isActive: boolean;
+  isMobileVerified: boolean;
+  otpHash?: string;
+  otpExpiresAt?: Date;
+  otpAttempts: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -75,6 +79,25 @@ const doctorSchema = new Schema<IDoctor>(
     isActive: {
       type: Boolean,
       default: true,
+    },
+        isMobileVerified: {
+      type: Boolean,
+      default: false,
+    },
+
+    otpHash: {
+      type: String,
+      select: false,
+    },
+
+    otpExpiresAt: {
+      type: Date,
+      select: false,
+    },
+
+    otpAttempts: {
+      type: Number,
+      default: 0,
     },
   },
   {
