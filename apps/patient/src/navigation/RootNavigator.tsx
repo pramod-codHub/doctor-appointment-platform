@@ -17,6 +17,8 @@ import RegistrationScreen from "../screens/RegistrationScreen";
 import OTPScreen from "../screens/OTPScreen";
 import DashboardScreen from "../screens/DashboardScreen";
 import LoginScreen from "../screens/LoginScreen";
+import ClinicDetailsScreen from "../screens/ClinicDetailsScreen";
+import DoctorAvailabilityScreen from "../screens/DoctorAvailabilityScreen";
 
 import API_BASE_URL from "../config/api";
 import type { RootStackParamList } from "./types";
@@ -120,6 +122,18 @@ export default function RootNavigator() {
           name="Dashboard"
           component={DashboardScreen}
           options={{ headerShown: false }}
+        />
+
+        <Stack.Screen
+          name="ClinicDetails"
+          component={ClinicDetailsScreen}
+          options={{ title: "Clinic Details" }}
+        />
+
+        <Stack.Screen
+          name="DoctorAvailability"
+          component={DoctorAvailabilityScreen}
+          options={{ title: "Available Appointment Slots" }}
         />
       </Stack.Navigator>
     </NavigationContainer>
