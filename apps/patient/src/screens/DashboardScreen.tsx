@@ -156,6 +156,19 @@ export default function DashboardScreen({ navigation }: Props) {
               </View>
             )}
 
+            <Pressable
+              onPress={() => navigation.navigate("MyAppointments")}
+              className="mt-5 rounded-xl bg-blue-600 p-4"
+            >
+              <Text className="text-center text-base font-bold text-white">
+                My Appointments
+              </Text>
+
+              <Text className="mt-1 text-center text-sm text-blue-100">
+                View your bookings and appointment status
+              </Text>
+            </Pressable>
+
             <Text className="mt-6 text-xl font-bold text-gray-900">
               Nearby Clinics
             </Text>

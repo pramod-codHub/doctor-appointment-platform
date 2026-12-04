@@ -7,8 +7,9 @@ import {
     ScrollView,
     Pressable,
     Platform,
+    Alert,
 } from "react-native";
-
+import * as SecureStore from "expo-secure-store";
 import DateTimePicker, {
     type DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
@@ -31,14 +32,13 @@ interface Slot {
 
 export default function DoctorAvailabilityScreen({ route }: Props) {
     const { doctorId, clinicId, doctorName, clinicName } = route.params;
-
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [showDatePicker, setShowDatePicker] = useState(false);
-
     const [slots, setSlots] = useState<Slot[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
+    const [booking, setBooking] = useState(false);
 
     // Format date as YYYY-MM-DD using local date values.
     const formatDate = (date: Date) => {
@@ -47,6 +47,82 @@ export default function DoctorAvailabilityScreen({ route }: Props) {
         const day = String(date.getDate()).padStart(2, "0");
 
         return `${year}-${month}-${day}`;
+    };
+
+    const handleBookAppointment = async () => {
+        if (!selectedSlot) {
+            Alert.alert("Select a slot", "Please select an appointment time.");
+            return;
+        }
+
+        try {
+            setBooking(true);
+
+            // Get the patient's JWT saved after OTP verification.
+            const token = await SecureStore.getItemAsync("authToken");
+
+            if (!token) {
+                Alert.alert(
+                    "Login required",
+                    "Please log in again to book an appointment."
+                );
+                return;
+            }
+
+            // Send the booking request to the backend.
+            const response = await axios.post(
+                `${API_BASE_URL}/appointments`,
+                {
+                    doctorId,
+                    clinicId,
+                    appointmentDate: formatDate(selectedDate),
+                    startTime: selectedSlot.startTime,
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            Alert.alert(
+                "Booking successful",
+                response.data.message || "Your appointment request has been submitted."
+            );
+
+            setSelectedSlot(null);
+        } catch (error: unknown) {
+            if (axios.isAxiosError(error)) {
+                const status = error.response?.status;
+                const message = error.response?.data?.message;
+
+                if (status === 409) {
+                    Alert.alert(
+                        "Slot unavailable",
+                        message || "This appointment slot is already reserved. Please select another slot."
+                    );
+                } else if (status === 401) {
+                    Alert.alert(
+                        "Session expired",
+                        "Please log in again to continue."
+                    );
+                } else {
+                    Alert.alert(
+                        "Booking failed",
+                        typeof message === "string"
+                            ? message
+                            : "Unable to book your appointment. Please try again."
+                    );
+                }
+            } else {
+                Alert.alert(
+                    "Error",
+                    "An unexpected error occurred. Please try again."
+                );
+            }
+        } finally {
+            setBooking(false);
+        }
     };
 
     // Handle date picker confirmation and cancellation.
@@ -202,15 +278,20 @@ export default function DoctorAvailabilityScreen({ route }: Props) {
                     })}
 
                     {selectedSlot && (
-                        <View className="mt-4 rounded-lg bg-blue-50 p-4">
-                            <Text className="font-semibold text-blue-900">
-                                Selected Appointment Time
-                            </Text>
-
-                            <Text className="mt-2 text-blue-700">
-                                {selectedSlot.startTime} - {selectedSlot.endTime}
-                            </Text>
-                        </View>
+                        <Pressable
+                            onPress={handleBookAppointment}
+                            disabled={booking}
+                            className={`mt-6 mb-8 rounded-xl p-4 ${booking ? "bg-gray-400" : "bg-blue-600"
+                                }`}
+                        >
+                            {booking ? (
+                                <ActivityIndicator color="#FFFFFF" />
+                            ) : (
+                                <Text className="text-center text-base font-bold text-white">
+                                    Book Appointment
+                                </Text>
+                            )}
+                        </Pressable>
                     )}
                 </View>
             )}
