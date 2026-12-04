@@ -5,13 +5,10 @@ import {
   Text,
   View,
 } from "react-native";
-
 import axios from "axios";
 import * as SecureStore from "expo-secure-store";
-
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-
 import HomeScreen from "../screens/HomeScreen";
 import RegistrationScreen from "../screens/RegistrationScreen";
 import OTPScreen from "../screens/OTPScreen";
@@ -19,6 +16,7 @@ import DashboardScreen from "../screens/DashboardScreen";
 import LoginScreen from "../screens/LoginScreen";
 import ClinicDetailsScreen from "../screens/ClinicDetailsScreen";
 import DoctorAvailabilityScreen from "../screens/DoctorAvailabilityScreen";
+import MyAppointmentsScreen from "../screens/MyAppointmentsScreen";
 
 import API_BASE_URL from "../config/api";
 import type { RootStackParamList } from "./types";
@@ -134,6 +132,12 @@ export default function RootNavigator() {
           name="DoctorAvailability"
           component={DoctorAvailabilityScreen}
           options={{ title: "Available Appointment Slots" }}
+        />
+
+        <Stack.Screen
+          name="MyAppointments"
+          component={MyAppointmentsScreen}
+          options={{ title: "My Appointments" }}
         />
       </Stack.Navigator>
     </NavigationContainer>

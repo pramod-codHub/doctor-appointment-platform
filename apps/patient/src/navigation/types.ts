@@ -18,4 +18,5 @@ export type RootStackParamList = {
   doctorName: string;
   clinicName: string;
 };
+MyAppointments: undefined;
 };
