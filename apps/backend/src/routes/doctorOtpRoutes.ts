@@ -4,8 +4,49 @@ import { createHash, randomInt, timingSafeEqual } from "crypto";
 
 import Doctor from "../models/Doctor";
 import { generateDoctorAuthToken } from "../utils/jwt";
+import { authenticateDoctorToken } from "../middleware/doctorAuthMiddleware";
 
 const router = Router();
+
+// GET: Fetch logged-in doctor's profile
+router.get("/me", authenticateDoctorToken, async (req, res) => {
+  try {
+    // 1. Get authenticated doctor ID from middleware
+    const doctorId = res.locals.doctorId;
+
+    // 2. Fetch doctor details from MongoDB
+    const doctor = await Doctor.findById(doctorId)
+      .select(
+        "name mobile email specialty qualification experience clinics isMobileVerified isActive createdAt"
+      )
+      .populate(
+        "clinics.clinic",
+        "name address city state pincode"
+      );
+
+    // 3. Check doctor existence
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: "Doctor profile not found.",
+      });
+    }
+
+    // 4. Return doctor profile
+    return res.status(200).json({
+      success: true,
+      message: "Doctor profile fetched successfully.",
+      doctor,
+    });
+  } catch (error) {
+    console.error("Fetch doctor profile error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch doctor profile.",
+    });
+  }
+});
 
 // POST: Send OTP to registered doctor
 router.post("/send", async (req, res) => {

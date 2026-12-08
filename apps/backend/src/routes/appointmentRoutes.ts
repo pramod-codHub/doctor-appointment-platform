@@ -517,6 +517,163 @@ router.get("/doctor", authenticateDoctorToken, async (req, res) => {
 });
 
 
+// GET: Fetch unique patients who have appointments with the logged-in doctor
+router.get(
+  "/doctor/patients",
+  authenticateDoctorToken,
+  async (req, res) => {
+    try {
+      const doctorId = res.locals.doctorId;
+
+      if (!doctorId) {
+        return res.status(401).json({
+          success: false,
+          message: "Doctor authentication required.",
+        });
+      }
+
+      // 1. Read pagination and search parameters
+      const page = Number(req.query.page ?? 1);
+      const limit = Number(req.query.limit ?? 10);
+      const search =
+        typeof req.query.search === "string"
+          ? req.query.search.trim()
+          : "";
+
+      if (
+        !Number.isInteger(page) ||
+        !Number.isInteger(limit) ||
+        page < 1 ||
+        limit < 1 ||
+        limit > 50
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid pagination parameters.",
+        });
+      }
+
+      // 2. Escape special regex characters in search
+      const escapedSearch = search.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+      );
+
+      // 3. Group appointments by patient
+      const pipeline: any[] = [
+        {
+          $match: {
+            doctor: new mongoose.Types.ObjectId(doctorId),
+          },
+        },
+        {
+          $sort: {
+            appointmentDate: -1,
+            startTime: -1,
+          },
+        },
+        {
+          $group: {
+            _id: "$patient",
+            totalAppointments: { $sum: 1 },
+            latestAppointment: { $first: "$$ROOT" },
+          },
+        },
+        {
+          $lookup: {
+            from: "patients",
+            localField: "_id",
+            foreignField: "_id",
+            as: "patient",
+          },
+        },
+        {
+          $unwind: "$patient",
+        },
+      ];
+
+      // 4. Apply search by patient name or mobile
+      if (escapedSearch) {
+        pipeline.push({
+          $match: {
+            $or: [
+              {
+                "patient.name": {
+                  $regex: escapedSearch,
+                  $options: "i",
+                },
+              },
+              {
+                "patient.mobile": {
+                  $regex: escapedSearch,
+                },
+              },
+            ],
+          },
+        });
+      }
+
+      // 5. Paginate unique patients
+      pipeline.push({
+        $facet: {
+          patients: [
+            { $sort: { "latestAppointment.appointmentDate": -1 } },
+            { $skip: (page - 1) * limit },
+            { $limit: limit },
+            {
+              $project: {
+                _id: "$patient._id",
+                name: "$patient.name",
+                mobile: "$patient.mobile",
+                isMobileVerified: "$patient.isMobileVerified",
+                totalAppointments: 1,
+                latestAppointment: {
+                  _id: "$latestAppointment._id",
+                  appointmentDate:
+                    "$latestAppointment.appointmentDate",
+                  startTime: "$latestAppointment.startTime",
+                  endTime: "$latestAppointment.endTime",
+                  status: "$latestAppointment.status",
+                  clinic: "$latestAppointment.clinic",
+                },
+              },
+            },
+          ],
+          total: [{ $count: "count" }],
+        },
+      });
+
+      const [result] = await Appointment.aggregate(pipeline);
+
+      const patients = result?.patients ?? [];
+      const totalPatients = result?.total?.[0]?.count ?? 0;
+      const totalPages = Math.ceil(totalPatients / limit);
+
+      return res.status(200).json({
+        success: true,
+        message: "Doctor patients fetched successfully.",
+        count: patients.length,
+        totalPatients,
+        currentPage: page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+        patients,
+      });
+    } catch (error) {
+      console.error("Fetch doctor patients error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch doctor patients.",
+      });
+    }
+  }
+);
+
+
+
 // Approve a pending appointment (doctor only)
 router.patch(
   "/:id/approve",

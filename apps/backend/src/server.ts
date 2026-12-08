@@ -10,6 +10,7 @@ import doctorRoutes from "./routes/doctorRoutes";
 import availabilityRoutes from "./routes/availabilityRoutes";
 import appointmentRoutes from "./routes/appointmentRoutes";
 import doctorOtpRoutes from "./routes/doctorOtpRoutes";
+import certificationRoutes from "./routes/certificationRoutes";
 
 
 // Explicitly load apps/backend/.env.
@@ -36,6 +37,7 @@ app.use("/api/doctors", doctorRoutes);
 app.use("/api/availability", availabilityRoutes);
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/doctor-auth", doctorOtpRoutes);
+app.use("/api/certifications", certificationRoutes);
 
 app.get("/api/protected", authenticateToken, (_req, res) => {
   res.status(200).json({
