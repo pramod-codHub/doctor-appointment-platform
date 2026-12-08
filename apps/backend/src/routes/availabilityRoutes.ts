@@ -5,7 +5,7 @@ import mongoose from "mongoose";
 import Doctor from "../models/Doctor";
 import Clinic from "../models/Clinic";
 import DoctorAvailability from "../models/DoctorAvailability";
-
+import { authenticateDoctorToken } from "../middleware/doctorAuthMiddleware";
 const router = Router();
 
 // POST: Create doctor availability
@@ -211,6 +211,293 @@ router.post("/", async (req, res) => {
     });
   }
 });
+
+// GET: Fetch availability schedules of logged-in doctor
+router.get(
+  "/my-schedules",
+  authenticateDoctorToken,
+  async (req, res) => {
+    try {
+      const doctorId = res.locals.doctorId;
+
+      if (!doctorId) {
+        return res.status(401).json({
+          success: false,
+          message: "Doctor authentication required.",
+        });
+      }
+
+      const schedules = await DoctorAvailability.find({
+        doctor: doctorId,
+      })
+        .populate("clinic", "name address city state")
+        .sort({ clinic: 1, dayOfWeek: 1 });
+
+      return res.status(200).json({
+        success: true,
+        message: "Doctor schedules fetched successfully.",
+        count: schedules.length,
+        schedules,
+      });
+    } catch (error) {
+      console.error("Fetch doctor schedules error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch doctor schedules.",
+      });
+    }
+  }
+);
+
+// PUT: Update availability schedule
+router.put(
+  "/my-schedules/:id",
+  authenticateDoctorToken,
+  async (req, res) => {
+    try {
+      const doctorId = res.locals.doctorId;
+      const { id } = req.params;
+
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid schedule ID.",
+        });
+      }
+
+      const schedule = await DoctorAvailability.findOne({
+        _id: id,
+        doctor: doctorId,
+      });
+
+      if (!schedule) {
+        return res.status(404).json({
+          success: false,
+          message: "Schedule not found.",
+        });
+      }
+
+      const {
+        dayOfWeek,
+        startTime,
+        endTime,
+        slotDurationMinutes,
+        breakStartTime,
+        breakEndTime,
+        isAvailable,
+      } = req.body;
+
+      const updatedData = {
+        dayOfWeek: dayOfWeek ?? schedule.dayOfWeek,
+        startTime: startTime ?? schedule.startTime,
+        endTime: endTime ?? schedule.endTime,
+        slotDurationMinutes:
+          slotDurationMinutes ?? schedule.slotDurationMinutes,
+        breakStartTime:
+          breakStartTime === undefined
+            ? schedule.breakStartTime
+            : breakStartTime,
+        breakEndTime:
+          breakEndTime === undefined
+            ? schedule.breakEndTime
+            : breakEndTime,
+      };
+
+      // Validate weekday
+      if (
+        !Number.isInteger(updatedData.dayOfWeek) ||
+        updatedData.dayOfWeek < 0 ||
+        updatedData.dayOfWeek > 6
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "dayOfWeek must be between 0 and 6.",
+        });
+      }
+
+      // Validate time format
+      const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+      if (
+        !timeRegex.test(updatedData.startTime) ||
+        !timeRegex.test(updatedData.endTime)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Working hours must use HH:mm format.",
+        });
+      }
+
+      const toMinutes = (time: string) => {
+        const [hours, minutes] = time.split(":").map(Number);
+        return hours * 60 + minutes;
+      };
+
+      const start = toMinutes(updatedData.startTime);
+      const end = toMinutes(updatedData.endTime);
+
+      if (end <= start) {
+        return res.status(400).json({
+          success: false,
+          message: "End time must be later than start time.",
+        });
+      }
+
+      if (
+        !Number.isInteger(updatedData.slotDurationMinutes) ||
+        updatedData.slotDurationMinutes < 5 ||
+        updatedData.slotDurationMinutes > 240
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Slot duration must be between 5 and 240 minutes.",
+        });
+      }
+
+      if (
+        (updatedData.breakStartTime && !updatedData.breakEndTime) ||
+        (!updatedData.breakStartTime && updatedData.breakEndTime)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Provide both break start and end times.",
+        });
+      }
+
+      if (updatedData.breakStartTime && updatedData.breakEndTime) {
+        if (
+          !timeRegex.test(updatedData.breakStartTime) ||
+          !timeRegex.test(updatedData.breakEndTime)
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: "Break times must use HH:mm format.",
+          });
+        }
+
+        const breakStart = toMinutes(updatedData.breakStartTime);
+        const breakEnd = toMinutes(updatedData.breakEndTime);
+
+        if (
+          breakStart < start ||
+          breakEnd > end ||
+          breakEnd <= breakStart
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: "Break must be within working hours.",
+          });
+        }
+      }
+
+      if (
+        isAvailable !== undefined &&
+        typeof isAvailable !== "boolean"
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "isAvailable must be a boolean.",
+        });
+      }
+
+      // Check for duplicate weekday when changing day
+      if (updatedData.dayOfWeek !== schedule.dayOfWeek) {
+        const duplicate = await DoctorAvailability.findOne({
+          _id: { $ne: id },
+          doctor: doctorId,
+          clinic: schedule.clinic,
+          dayOfWeek: updatedData.dayOfWeek,
+        });
+
+        if (duplicate) {
+          return res.status(409).json({
+            success: false,
+            message: "A schedule already exists for this clinic and day.",
+          });
+        }
+      }
+
+      schedule.dayOfWeek = updatedData.dayOfWeek;
+      schedule.startTime = updatedData.startTime;
+      schedule.endTime = updatedData.endTime;
+      schedule.slotDurationMinutes =
+        updatedData.slotDurationMinutes;
+
+      schedule.breakStartTime = updatedData.breakStartTime;
+      schedule.breakEndTime = updatedData.breakEndTime;
+
+      if (isAvailable !== undefined) {
+        schedule.isAvailable = isAvailable;
+      }
+
+      await schedule.save();
+
+      return res.status(200).json({
+        success: true,
+        message: "Availability updated successfully.",
+        schedule,
+      });
+    } catch (error: any) {
+      if (error.code === 11000) {
+        return res.status(409).json({
+          success: false,
+          message: "A schedule already exists for this clinic and day.",
+        });
+      }
+
+      console.error("Update availability error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update availability.",
+      });
+    }
+  }
+);
+
+// DELETE: Remove a doctor's availability schedule
+router.delete(
+  "/my-schedules/:id",
+  authenticateDoctorToken,
+  async (req, res) => {
+    try {
+      const doctorId = res.locals.doctorId;
+      const { id } = req.params;
+
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid schedule ID.",
+        });
+      }
+
+      const schedule = await DoctorAvailability.findOneAndDelete({
+        _id: id,
+        doctor: doctorId,
+      });
+
+      if (!schedule) {
+        return res.status(404).json({
+          success: false,
+          message: "Schedule not found.",
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Availability schedule deleted successfully.",
+      });
+    } catch (error) {
+      console.error("Delete availability error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to delete availability schedule.",
+      });
+    }
+  }
+);
 
 
 // GET: Generate appointment slots for a doctor

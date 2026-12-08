@@ -2,6 +2,7 @@ import express from "express";
 import mongoose from "mongoose";
 import Doctor from "../models/Doctor";
 import Clinic from "../models/Clinic";
+import { authenticateDoctorToken } from "../middleware/doctorAuthMiddleware";
 
 const router = express.Router();
 
@@ -265,7 +266,7 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-router.put("/:id", async (req, res) => {
+router.put("/:id", authenticateDoctorToken, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -277,6 +278,17 @@ router.put("/:id", async (req, res) => {
       });
     }
 
+    // Verify that the logged-in doctor is updating their own profile.
+if (
+  res.locals.doctorId !==
+  new mongoose.Types.ObjectId(id).toString()
+) {
+  return res.status(403).json({
+    success: false,
+    message: "You are not authorized to update this profile.",
+  });
+}
+
     const {
       name,
       mobile,
@@ -286,6 +298,13 @@ router.put("/:id", async (req, res) => {
       experience,
       clinics,
     } = req.body;
+
+    if (mobile !== undefined) {
+  return res.status(400).json({
+    success: false,
+    message: "Mobile number changes must be verified separately.",
+  });
+}
 
     // 2. Find existing active doctor
     const existingDoctor = await Doctor.findOne({
