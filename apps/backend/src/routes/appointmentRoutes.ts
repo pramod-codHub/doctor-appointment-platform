@@ -9,6 +9,7 @@ import Patient from "../models/Patient";
 import DoctorAvailability from "../models/DoctorAvailability";
 import { authenticateToken } from "../middleware/authMiddleware";
 import { authenticateDoctorToken } from "../middleware/doctorAuthMiddleware";
+import createDoctorNotification from "../utils/createDoctorNotification";
 
 const router = Router();
 
@@ -344,11 +345,21 @@ router.post("/", authenticateToken, async (req, res) => {
       reason,
     });
 
+    // Notify the doctor about the new appointment request.
+    await createDoctorNotification({
+      doctorId: doctor._id.toString(),
+      appointmentId: appointment._id.toString(),
+      type: "appointment_booked",
+      title: "New appointment request",
+      message: `${patient.name} requested an appointment for ${appointmentDate} at ${startTime}.`,
+    });
+
     return res.status(201).json({
       success: true,
       message: "Appointment request submitted successfully.",
       appointment,
     });
+    
 
   } catch (error: any) {
     // Duplicate active appointment slot
@@ -908,6 +919,15 @@ router.patch("/:id/cancel", authenticateToken, async (req, res) => {
       });
     }
 
+    // Notify the doctor that the patient cancelled the appointment.
+    await createDoctorNotification({
+      doctorId: appointment.doctor.toString(),
+      appointmentId: updatedAppointment._id.toString(),
+      type: "appointment_cancelled",
+      title: "Appointment cancelled",
+      message: `An appointment scheduled for ${appointment.appointmentDate} at ${appointment.startTime} was cancelled.`,
+    });
+
     return res.status(200).json({
       success: true,
       message: "Appointment cancelled successfully.",
@@ -1177,6 +1197,15 @@ router.patch("/:id/reschedule", authenticateToken, async (req, res) => {
         message: "Appointment status has changed. Please refresh.",
       });
     }
+
+    // Notify the doctor with the old and new appointment timings.
+    await createDoctorNotification({
+      doctorId: appointment.doctor.toString(),
+      appointmentId: updatedAppointment._id.toString(),
+      type: "appointment_rescheduled",
+      title: "Appointment rescheduled",
+      message: `An appointment was rescheduled from ${appointment.appointmentDate} at ${appointment.startTime} to ${appointmentDate} at ${startTime}.`,
+    });
 
     return res.status(200).json({
       success: true,

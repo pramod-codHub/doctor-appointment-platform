@@ -5,4 +5,5 @@ export type RootStackParamList = {
   Patients: undefined;
   Appointments: undefined;
   Profile: undefined;
+  Notifications: undefined;
 };
