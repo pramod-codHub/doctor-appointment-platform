@@ -18,6 +18,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/types";
 
 import API_BASE_URL from "../config/api";
+import { useFocusEffect } from "@react-navigation/native";
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
@@ -61,12 +62,11 @@ interface Appointment {
 
 export default function DashboardScreen({ navigation }: Props) {
   const [doctor, setDoctor] = useState<Doctor | null>(null);
-
   const [appointments, setAppointments] = useState<Appointment[]>([]);
-
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingAppointmentId, setUpdatingAppointmentId] = useState<string | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -138,6 +138,31 @@ export default function DashboardScreen({ navigation }: Props) {
     }
   }, [navigation]);
 
+  const loadUnreadCount = useCallback(async () => {
+    try {
+      const token = await SecureStore.getItemAsync("doctorAuthToken");
+
+      if (!token) {
+        navigation.replace("Login");
+        return;
+      }
+
+      const response = await axios.get(
+        `${API_BASE_URL}/notifications/doctor`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setUnreadCount(response.data.unreadCount || 0);
+
+    } catch (error) {
+      console.error("Notification count error:", error);
+    }
+  }, [navigation]);
+
   // 7. Load dashboard when screen opens
   useEffect(() => {
     const initializeDashboard = async () => {
@@ -148,6 +173,12 @@ export default function DashboardScreen({ navigation }: Props) {
 
     initializeDashboard();
   }, [loadDashboard]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadUnreadCount();
+    }, [loadUnreadCount])
+  );
 
   // 8. Pull-to-refresh
   const handleRefresh = async () => {
@@ -301,15 +332,25 @@ export default function DashboardScreen({ navigation }: Props) {
           </Text>
         </View>
 
-        <Pressable
-          onPress={handleLogout}
-          className="rounded-lg bg-red-100 px-4 py-2"
-        >
-          <Text className="font-semibold text-red-600">
-            Logout
-          </Text>
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            onPress={() => navigation.navigate("Notifications")}
+            className="rounded-lg bg-blue-100 px-3 py-2"
+          >
+            <Text className="font-semibold text-blue-700">
+              Notifications {unreadCount > 0 ? `(${unreadCount})` : ""}
+            </Text>
+          </Pressable>
 
-        </Pressable>
+          <Pressable
+            onPress={handleLogout}
+            className="rounded-lg bg-red-100 px-3 py-2"
+          >
+            <Text className="font-semibold text-red-600">
+              Logout
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
       {/* Doctor Profile */}

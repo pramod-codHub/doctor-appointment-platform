@@ -11,6 +11,8 @@ import availabilityRoutes from "./routes/availabilityRoutes";
 import appointmentRoutes from "./routes/appointmentRoutes";
 import doctorOtpRoutes from "./routes/doctorOtpRoutes";
 import certificationRoutes from "./routes/certificationRoutes";
+import notificationRoutes from "./routes/notificationRoutes";
+
 
 
 // Explicitly load apps/backend/.env.
@@ -38,6 +40,8 @@ app.use("/api/availability", availabilityRoutes);
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/doctor-auth", doctorOtpRoutes);
 app.use("/api/certifications", certificationRoutes);
+app.use("/api/notifications", notificationRoutes);
+
 
 app.get("/api/protected", authenticateToken, (_req, res) => {
   res.status(200).json({

@@ -18,6 +18,7 @@ import PatientsScreen from "../screens/PatientsScreen";
 import AppointmentsScreen from "../screens/AppointmentsScreen";
 import ProfileScreen from "../screens/ProfileScreen";
 import API_BASE_URL from "../config/api";
+import NotificationsScreen from "../screens/NotificationsScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -162,6 +163,12 @@ export default function RootNavigator() {
                     name="Profile"
                     component={ProfileScreen}
                     options={{ title: "My Profile" }}
+                />
+
+                <Stack.Screen
+                    name="Notifications"
+                    component={NotificationsScreen}
+                    options={{ title: "Notifications" }}
                 />
             </Stack.Navigator>
         </NavigationContainer>
