@@ -6,11 +6,9 @@ import {
     Text,
     View,
 } from "react-native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { NavigationContainer } from "@react-navigation/native";
 import axios from "axios";
 import * as SecureStore from "expo-secure-store";
-import type { RootStackParamList } from "./types";
 import LoginScreen from "../screens/LoginScreen";
 import DashboardScreen from "../screens/DashboardScreen";
 import OTPScreen from "../screens/OTPScreen";
@@ -19,8 +17,89 @@ import AppointmentsScreen from "../screens/AppointmentsScreen";
 import ProfileScreen from "../screens/ProfileScreen";
 import API_BASE_URL from "../config/api";
 import NotificationsScreen from "../screens/NotificationsScreen";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { Ionicons } from "@expo/vector-icons";
+import type {
+    RootStackParamList,
+    HomeStackParamList,
+    DoctorTabParamList,
+} from "./types";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+const HomeStack = createNativeStackNavigator<HomeStackParamList>();
+const Tab = createBottomTabNavigator<DoctorTabParamList>();
+
+function HomeStackNavigator() {
+    return (
+        <HomeStack.Navigator>
+            <HomeStack.Screen
+                name="Dashboard"
+                component={DashboardScreen}
+                options={{ headerShown: false }}
+            />
+
+            <HomeStack.Screen
+                name="Patients"
+                component={PatientsScreen}
+                options={{ title: "Patients" }}
+            />
+
+            <HomeStack.Screen
+                name="Notifications"
+                component={NotificationsScreen}
+                options={{ title: "Notifications" }}
+            />
+        </HomeStack.Navigator>
+    );
+}
+
+function DoctorTabNavigator() {
+    return (
+        <Tab.Navigator
+            screenOptions={({ route }) => ({
+                headerShown: false,
+                tabBarActiveTintColor: "#2563EB",
+                tabBarInactiveTintColor: "#9CA3AF",
+                tabBarStyle: {
+                    height: 65,
+                    paddingBottom: 8,
+                    paddingTop: 8,
+                },
+                tabBarIcon: ({ color, size }) => {
+                    let iconName: keyof typeof Ionicons.glyphMap = "home";
+
+                    if (route.name === "Appointments") {
+                        iconName = "calendar-outline";
+                    } else if (route.name === "Profile") {
+                        iconName = "person-outline";
+                    }
+
+                    return (
+                        <Ionicons
+                            name={iconName}
+                            size={size}
+                            color={color}
+                        />
+                    );
+                },
+            })}
+        >
+            <Tab.Screen
+                name="Home"
+                component={HomeStackNavigator}
+            />
+            <Tab.Screen
+                name="Appointments"
+                component={AppointmentsScreen}
+            />
+            <Tab.Screen
+                name="Profile"
+                component={ProfileScreen}
+            />
+        </Tab.Navigator>
+    );
+}
 
 export default function RootNavigator() {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -126,20 +205,12 @@ export default function RootNavigator() {
     return (
         <NavigationContainer>
             <Stack.Navigator
-                initialRouteName={
-                    isAuthenticated ? "Dashboard" : "Login"
-                }
+                initialRouteName={isAuthenticated ? "MainTabs" : "Login"}
             >
                 <Stack.Screen
                     name="Login"
                     component={LoginScreen}
-                    options={{ title: "Doctor Login" }}
-                />
-
-                <Stack.Screen
-                    name="Dashboard"
-                    component={DashboardScreen}
-                    options={{ title: "Dashboard" }}
+                    options={{ headerShown: false }}
                 />
 
                 <Stack.Screen
@@ -149,26 +220,9 @@ export default function RootNavigator() {
                 />
 
                 <Stack.Screen
-                    name="Patients"
-                    component={PatientsScreen}
-                />
-
-                <Stack.Screen
-                    name="Appointments"
-                    component={AppointmentsScreen}
-                    options={{ title: "All Appointments" }}
-                />
-
-                <Stack.Screen
-                    name="Profile"
-                    component={ProfileScreen}
-                    options={{ title: "My Profile" }}
-                />
-
-                <Stack.Screen
-                    name="Notifications"
-                    component={NotificationsScreen}
-                    options={{ title: "Notifications" }}
+                    name="MainTabs"
+                    component={DoctorTabNavigator}
+                    options={{ headerShown: false }}
                 />
             </Stack.Navigator>
         </NavigationContainer>
