@@ -73,7 +73,7 @@ export default function OTPScreen({ route }: Props) {
           [
             {
               text: "Continue",
-              onPress: () => navigation.replace("Dashboard"),
+              onPress: () => navigation.replace("MainTabs"),
             },
           ]
         );

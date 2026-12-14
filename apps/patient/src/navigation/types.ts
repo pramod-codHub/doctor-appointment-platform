@@ -1,4 +1,6 @@
 
+import type { NavigatorScreenParams } from "@react-navigation/native";
+
 export type RootStackParamList = {
   Home: undefined;
   Registration: undefined;
@@ -8,15 +10,22 @@ export type RootStackParamList = {
     mobile: string;
     flow?: "registration" | "login";
   };
-  Dashboard: undefined;
-  ClinicDetails: {
-    clinicId: string;
-  };
-  DoctorAvailability: {
-  doctorId: string;
-  clinicId: string;
-  doctorName: string;
-  clinicName: string;
+  MainTabs: undefined;
 };
-MyAppointments: undefined;
+
+export type HomeStackParamList = {
+  Dashboard: undefined;
+  ClinicDetails: { clinicId: string };
+  DoctorAvailability: {
+    doctorId: string;
+    clinicId: string;
+    doctorName: string;
+    clinicName: string;
+  };
+};
+
+export type PatientTabParamList = {
+  Dashboard: NavigatorScreenParams<HomeStackParamList> | undefined;
+  MyAppointments: undefined;
+  Profile: undefined;
 };

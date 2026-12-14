@@ -17,13 +17,99 @@ import LoginScreen from "../screens/LoginScreen";
 import ClinicDetailsScreen from "../screens/ClinicDetailsScreen";
 import DoctorAvailabilityScreen from "../screens/DoctorAvailabilityScreen";
 import MyAppointmentsScreen from "../screens/MyAppointmentsScreen";
-
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import type { PatientTabParamList } from "./types";
 import API_BASE_URL from "../config/api";
 import type { RootStackParamList } from "./types";
+import { Ionicons } from "@expo/vector-icons";
+import ProfileScreen from "../screens/ProfileScreen";
+import type { HomeStackParamList } from "./types";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+const Tab = createBottomTabNavigator<PatientTabParamList>();
+const HomeStack = createNativeStackNavigator<HomeStackParamList>();
 
-type InitialRoute = "Home" | "Dashboard";
+type InitialRoute = "MainTabs" | "Home";
+
+function PatientTabs() {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+
+        tabBarActiveTintColor: "#2563EB",
+        tabBarInactiveTintColor: "#9CA3AF",
+
+        tabBarStyle: {
+          height: 65,
+          paddingBottom: 8,
+          paddingTop: 8,
+        },
+
+        tabBarIcon: ({ focused, color, size }) => {
+          let iconName: keyof typeof Ionicons.glyphMap;
+
+          if (route.name === "Dashboard") {
+            iconName = focused ? "home" : "home-outline";
+          } else if (route.name === "MyAppointments") {
+            iconName = focused ? "calendar" : "calendar-outline";
+          } else {
+            iconName = focused ? "person" : "person-outline";
+          }
+
+          return (
+            <Ionicons
+              name={iconName}
+              size={size}
+              color={color}
+            />
+          );
+        },
+      })}
+    >
+      <Tab.Screen
+        name="Dashboard"
+        component={HomeStackNavigator}
+        options={{ title: "Home" }}
+      />
+
+      <Tab.Screen
+        name="MyAppointments"
+        component={MyAppointmentsScreen}
+        options={{ title: "Appointments" }}
+      />
+
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+      />
+    </Tab.Navigator>
+  );
+}
+
+function HomeStackNavigator() {
+  return (
+    <HomeStack.Navigator>
+      <HomeStack.Screen
+        name="Dashboard"
+        component={DashboardScreen}
+        options={{ headerShown: false }}
+      />
+
+      <HomeStack.Screen
+        name="ClinicDetails"
+        component={ClinicDetailsScreen}
+        options={{ title: "Clinic Details" }}
+      />
+
+      <HomeStack.Screen
+        name="DoctorAvailability"
+        component={DoctorAvailabilityScreen}
+        options={{ title: "Available Appointment Slots" }}
+      />
+    </HomeStack.Navigator>
+  );
+}
 
 export default function RootNavigator() {
   const [initialRoute, setInitialRoute] =
@@ -49,7 +135,7 @@ export default function RootNavigator() {
         });
 
         // Step 4: Token is valid, open Dashboard
-        setInitialRoute("Dashboard");
+        setInitialRoute("MainTabs");
 
       } catch (error: unknown) {
         if (
@@ -67,7 +153,7 @@ export default function RootNavigator() {
           // attempt to load the patient profile.
           const token = await SecureStore.getItemAsync("authToken");
 
-          setInitialRoute(token ? "Dashboard" : "Home");
+          setInitialRoute(token ? "MainTabs" : "Home");
         }
       }
     };
@@ -93,6 +179,12 @@ export default function RootNavigator() {
       <Stack.Navigator initialRouteName={initialRoute}>
 
         <Stack.Screen
+          name="MainTabs"
+          component={PatientTabs}
+          options={{ headerShown: false }}
+        />
+
+        <Stack.Screen
           name="Login"
           component={LoginScreen}
           options={{ title: "Patient Login" }}
@@ -116,13 +208,13 @@ export default function RootNavigator() {
           options={{ title: "OTP Verification" }}
         />
 
-        <Stack.Screen
+        {/* <Stack.Screen
           name="Dashboard"
           component={DashboardScreen}
           options={{ headerShown: false }}
-        />
+        /> */}
 
-        <Stack.Screen
+        {/* <Stack.Screen
           name="ClinicDetails"
           component={ClinicDetailsScreen}
           options={{ title: "Clinic Details" }}
@@ -132,13 +224,13 @@ export default function RootNavigator() {
           name="DoctorAvailability"
           component={DoctorAvailabilityScreen}
           options={{ title: "Available Appointment Slots" }}
-        />
+        /> */}
 
-        <Stack.Screen
+        {/* <Stack.Screen
           name="MyAppointments"
           component={MyAppointmentsScreen}
           options={{ title: "My Appointments" }}
-        />
+        /> */}
       </Stack.Navigator>
     </NavigationContainer>
   );

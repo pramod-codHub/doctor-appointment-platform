@@ -12,10 +12,10 @@ import axios from "axios";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import API_BASE_URL from "../config/api";
-import type { RootStackParamList } from "../navigation/types";
+import type { HomeStackParamList } from "../navigation/types";
 
 type Props = NativeStackScreenProps<
-    RootStackParamList,
+    HomeStackParamList,
     "ClinicDetails"
 >;
 
@@ -156,6 +156,7 @@ export default function ClinicDetailsScreen({ route, navigation }: Readonly<Prop
                 (item) => item.clinic._id === clinicId
             );
 
+
             return (
                 <Pressable
                     key={doctor._id}
@@ -167,63 +168,113 @@ export default function ClinicDetailsScreen({ route, navigation }: Readonly<Prop
                             clinicName: clinic.name,
                         })
                     }
-                    className="mt-4 rounded-xl border border-gray-200 bg-white p-4 active:bg-blue-50"
+                    className="mt-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm active:bg-blue-50"
                 >
-                    <Text className="text-lg font-bold text-blue-900">
-                        {doctor.name}
-                    </Text>
+                    <View className="flex-row items-center">
+                        <View className="h-14 w-14 items-center justify-center rounded-full bg-blue-100">
+                            <Text className="text-2xl font-bold text-blue-700">
+                                {doctor.name.charAt(0).toUpperCase()}
+                            </Text>
+                        </View>
 
-                    <Text className="mt-2 text-sm text-gray-700">
-                        Specialty: {doctor.specialty}
-                    </Text>
+                        <View className="ml-3 flex-1">
+                            <Text className="text-lg font-bold text-gray-900">
+                                Dr. {doctor.name}
+                            </Text>
 
-                    <Text className="mt-1 text-sm text-gray-700">
-                        Qualification: {doctor.qualification}
-                    </Text>
+                            <Text className="mt-1 text-sm text-blue-600">
+                                {doctor.specialty}
+                            </Text>
+                        </View>
+                    </View>
 
-                    <Text className="mt-1 text-sm text-gray-700">
-                        Experience: {doctor.experience} years
-                    </Text>
+                    <View className="mt-4 rounded-xl bg-gray-50 p-3">
+                        <Text className="text-sm text-gray-700">
+                            Qualification: {doctor.qualification}
+                        </Text>
 
-                    <Text className="mt-2 text-base font-bold text-green-700">
-                        Consultation Fee: ₹{clinicInfo?.consultationFee ?? "N/A"}
-                    </Text>
+                        <Text className="mt-2 text-sm text-gray-700">
+                            Experience: {doctor.experience} years
+                        </Text>
+                    </View>
 
-                    <Text className="mt-3 text-sm font-semibold text-blue-600">
-                        View Available Slots →
-                    </Text>
+                    <View className="mt-4 flex-row items-center justify-between">
+                        <View>
+                            <Text className="text-xs text-gray-500">
+                                Consultation Fee
+                            </Text>
+
+                            <Text className="mt-1 text-lg font-bold text-green-700">
+                                ₹{clinicInfo?.consultationFee ?? "N/A"}
+                            </Text>
+                        </View>
+
+                        <View className="rounded-xl bg-blue-600 px-4 py-3">
+                            <Text className="font-semibold text-white">
+                                Book Now →
+                            </Text>
+                        </View>
+                    </View>
                 </Pressable>
             );
+
         });
     }
 
     return (
-        <ScrollView className="flex-1 bg-white px-5">
-            <View className="mt-6 rounded-xl border border-blue-100 bg-blue-50 p-5">
-                <Text className="text-2xl font-bold text-blue-900">
+        <ScrollView
+            className="flex-1 bg-gray-50 px-5"
+            contentContainerStyle={{ paddingBottom: 30 }}
+        >
+
+            <View className="mt-5 rounded-2xl bg-blue-600 p-5">
+                <Text className="text-2xl font-bold text-white">
                     {clinic.name}
                 </Text>
 
-                <Text className="mt-4 text-base font-semibold text-gray-800">
-                    Clinic Address
-                </Text>
+                <View className="mt-4 flex-row items-start">
+                    <Text className="mr-3 text-lg">📍</Text>
+                    <View className="flex-1">
+                        <Text className="text-sm font-semibold text-blue-100">
+                            Clinic Address
+                        </Text>
+                        <Text className="mt-1 text-sm leading-6 text-white">
+                            {clinic.address}, {clinic.city}, {clinic.state} - {clinic.pincode}
+                        </Text>
+                    </View>
+                </View>
 
-                <Text className="mt-2 text-base text-gray-600">
-                    {clinic.address}, {clinic.city}, {clinic.state} - {clinic.pincode}
-                </Text>
-
-                <Text className="mt-4 text-base font-semibold text-gray-800">
-                    Contact Number
-                </Text>
-
-                <Text className="mt-2 text-base text-gray-600">
-                    {clinic.phone}
-                </Text>
+                <View className="mt-4 flex-row items-center">
+                    <Text className="mr-3 text-lg">📞</Text>
+                    <View>
+                        <Text className="text-sm font-semibold text-blue-100">
+                            Contact Number
+                        </Text>
+                        <Text className="mt-1 text-sm text-white">
+                            {clinic.phone}
+                        </Text>
+                    </View>
+                </View>
             </View>
 
-            {/* <Text className="mt-7 text-xl font-bold text-gray-900">
-                Available Specialties
-            </Text> */}
+            <View className="mt-7">
+                <Text className="text-xl font-bold text-gray-900">
+                    Available Specialties
+                </Text>
+
+                <View className="mt-3 flex-row flex-wrap">
+                    {clinic.specialties.map((specialty) => (
+                        <View
+                            key={specialty}
+                            className="mb-2 mr-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-2"
+                        >
+                            <Text className="text-sm font-semibold text-blue-700">
+                                {specialty}
+                            </Text>
+                        </View>
+                    ))}
+                </View>
+            </View>
 
             <Text className="mt-8 text-xl font-bold text-gray-900">
                 Available Doctors
@@ -231,7 +282,7 @@ export default function ClinicDetailsScreen({ route, navigation }: Readonly<Prop
 
             {doctorsContent}
 
-            {clinic.specialties.map((specialty) => (
+            {/* {clinic.specialties.map((specialty) => (
                 <View
                     key={specialty}
                     className="mt-3 rounded-lg border border-gray-200 p-4"
@@ -240,7 +291,7 @@ export default function ClinicDetailsScreen({ route, navigation }: Readonly<Prop
                         {specialty}
                     </Text>
                 </View>
-            ))}
+            ))} */}
         </ScrollView>
     );
 }
