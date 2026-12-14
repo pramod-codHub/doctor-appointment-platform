@@ -58,7 +58,7 @@ interface AvailableSlot {
     endTime: string;
 }
 
-export default function MyAppointmentsScreen({ navigation }: Props) {
+export default function MyAppointmentsScreen() {
     const [appointments, setAppointments] = useState<Appointment[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -377,13 +377,21 @@ export default function MyAppointmentsScreen({ navigation }: Props) {
     const renderAppointment = ({ item }: { item: Appointment }) => {
         const statusStyle = getStatusStyle(item.status);
 
-        return (
-            <View className="mt-4 rounded-xl border border-gray-200 bg-white p-4">
 
+        return (
+            <View className="mt-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+
+                {/* Doctor and Status */}
                 <View className="flex-row items-center justify-between">
-                    <Text className="flex-1 text-lg font-bold text-blue-900">
-                        {item.doctor.name}
-                    </Text>
+                    <View className="flex-1 pr-2">
+                        <Text className="text-lg font-bold text-gray-900">
+                            Dr. {item.doctor.name}
+                        </Text>
+
+                        <Text className="mt-1 text-sm text-gray-500">
+                            {item.doctor.specialty}
+                        </Text>
+                    </View>
 
                     <View className={`rounded-full px-3 py-2 ${statusStyle.container}`}>
                         <Text className={`text-xs font-bold ${statusStyle.text}`}>
@@ -392,83 +400,102 @@ export default function MyAppointmentsScreen({ navigation }: Props) {
                     </View>
                 </View>
 
-                <Text className="mt-2 text-sm text-gray-600">
-                    {item.doctor.specialty} · {item.doctor.qualification}
+                {/* Qualification */}
+                <Text className="mt-2 text-xs text-gray-500">
+                    {item.doctor.qualification}
+                    {item.doctor.experience
+                        ? ` · ${item.doctor.experience} years experience`
+                        : ""}
                 </Text>
 
-                <View className="mt-4 border-t border-gray-100 pt-3">
-                    <Text className="font-semibold text-gray-800">
-                        {item.clinic.name}
-                    </Text>
+                {/* Clinic */}
+                <View className="mt-4 flex-row items-center rounded-xl bg-gray-50 p-3">
+                    <Text className="mr-3 text-xl">🏥</Text>
 
-                    <Text className="mt-1 text-sm text-gray-500">
-                        {item.clinic.address}, {item.clinic.city}
-                    </Text>
-                </View>
-
-                <View className="mt-4 flex-row justify-between">
-                    <View>
-                        <Text className="text-xs text-gray-500">
-                            Appointment Date
+                    <View className="flex-1">
+                        <Text className="font-semibold text-gray-800">
+                            {item.clinic.name}
                         </Text>
 
-                        <Text className="mt-1 font-semibold text-gray-800">
+                        <Text className="mt-1 text-xs text-gray-500">
+                            {item.clinic.address}, {item.clinic.city}
+                        </Text>
+                    </View>
+                </View>
+
+                {/* Date and Time */}
+                <View className="mt-4 flex-row gap-3">
+
+                    <View className="flex-1 rounded-xl bg-blue-50 p-3">
+                        <Text className="text-xs text-blue-600">
+                            📅 Appointment Date
+                        </Text>
+
+                        <Text className="mt-2 font-bold text-gray-900">
                             {formatDate(item.appointmentDate)}
                         </Text>
                     </View>
 
-                    <View>
-                        <Text className="text-xs text-gray-500">
-                            Appointment Time
+                    <View className="flex-1 rounded-xl bg-blue-50 p-3">
+                        <Text className="text-xs text-blue-600">
+                            🕒 Appointment Time
                         </Text>
 
-                        <Text className="mt-1 font-semibold text-gray-800">
+                        <Text className="mt-2 font-bold text-gray-900">
                             {item.startTime} - {item.endTime}
                         </Text>
                     </View>
+
                 </View>
 
+                {/* Reason */}
                 {item.reason && (
-                    <View className="mt-4 rounded-lg bg-gray-50 p-3">
+                    <View className="mt-3 rounded-xl bg-gray-50 p-3">
                         <Text className="text-xs font-semibold text-gray-500">
-                            Reason
+                            Appointment Reason
                         </Text>
-
-                        {(item.status === "pending" ||
-                            item.status === "approved") && (
-                                <Pressable
-                                    onPress={() => handleCancelAppointment(item._id)}
-                                    className="mt-4 rounded-lg border border-red-500 bg-white p-3"
-                                >
-                                    <Text className="text-center font-semibold text-red-600">
-                                        Cancel Appointment
-                                    </Text>
-                                </Pressable>
-                            )}
-
-                        {(item.status === "pending" ||
-                            item.status === "approved") && (
-                                <Pressable
-                                    onPress={() => {
-                                        setSelectedAppointment(item);
-                                        setRescheduleDate(new Date());
-                                        setShowReschedulePicker(true);
-                                    }}
-                                    className="mt-3 rounded-lg bg-blue-600 p-3"
-                                >
-                                    <Text className="text-center font-semibold text-white">
-                                        Reschedule Appointment
-                                    </Text>
-                                </Pressable>
-                            )}
 
                         <Text className="mt-1 text-sm text-gray-700">
                             {item.reason}
                         </Text>
                     </View>
                 )}
+
+                {/* Actions */}
+                {(item.status === "pending" ||
+                    item.status === "approved") && (
+                        <View className="mt-4 flex-row gap-3">
+
+                            <Pressable
+                                onPress={() => handleCancelAppointment(item._id)}
+                                className="flex-1 rounded-xl border border-red-200 bg-white p-3"
+                            >
+                                <Text className="text-center font-semibold text-red-600">
+                                    Cancel
+                                </Text>
+                            </Pressable>
+
+                            <Pressable
+                                onPress={() => {
+                                    setSelectedAppointment(item);
+                                    setRescheduleDate(new Date());
+                                    setAvailableSlots([]);
+                                    setSelectedSlot(null);
+                                    setShowReschedulePicker(true);
+                                }}
+                                className="flex-1 rounded-xl bg-blue-600 p-3"
+                            >
+                                <Text className="text-center font-semibold text-white">
+                                    Reschedule
+                                </Text>
+                            </Pressable>
+
+                        </View>
+                    )}
+
             </View>
         );
+
     };
 
     if (loading) {
@@ -484,7 +511,8 @@ export default function MyAppointmentsScreen({ navigation }: Props) {
     }
 
     return (
-        <View className="flex-1 bg-white px-5">
+
+        <View className="flex-1 bg-gray-50 px-5">
             <FlatList
                 data={appointments}
                 keyExtractor={(item) => item._id}
@@ -523,11 +551,12 @@ export default function MyAppointmentsScreen({ navigation }: Props) {
                                     return (
                                         <Pressable
                                             key={filter.value}
-                                            onPress={() =>
+                                            onPress={() => {
+                                                setCurrentPage(1);
                                                 setSelectedStatus(
                                                     filter.value as AppointmentStatus | "all"
-                                                )
-                                            }
+                                                );
+                                            }}
                                             className={`mb-2 mr-2 rounded-full border px-4 py-2 ${isSelected
                                                 ? "border-blue-600 bg-blue-600"
                                                 : "border-gray-300 bg-white"

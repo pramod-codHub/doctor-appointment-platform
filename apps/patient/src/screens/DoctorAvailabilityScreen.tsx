@@ -6,7 +6,6 @@ import {
     View,
     ScrollView,
     Pressable,
-    Platform,
     Alert,
 } from "react-native";
 import * as SecureStore from "expo-secure-store";
@@ -16,21 +15,20 @@ import DateTimePicker, {
 
 import axios from "axios";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-
-import type { RootStackParamList } from "../navigation/types";
 import API_BASE_URL from "../config/api";
-
+import type { HomeStackParamList } from "../navigation/types";
 type Props = NativeStackScreenProps<
-    RootStackParamList,
+    HomeStackParamList,
     "DoctorAvailability"
 >;
 
 interface Slot {
     startTime: string;
     endTime: string;
+    isBooked: boolean;
 }
 
-export default function DoctorAvailabilityScreen({ route }: Props) {
+export default function DoctorAvailabilityScreen({ navigation, route }: Readonly<Props>) {
     const { doctorId, clinicId, doctorName, clinicName } = route.params;
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [showDatePicker, setShowDatePicker] = useState(false);
@@ -85,12 +83,17 @@ export default function DoctorAvailabilityScreen({ route }: Props) {
                 }
             );
 
+            setSelectedSlot(null);
+
+            setSelectedSlot(null);
+
+            // Return to the Dashboard in the Home Stack.
+            navigation.popToTop();
+
             Alert.alert(
                 "Booking successful",
                 response.data.message || "Your appointment request has been submitted."
             );
-
-            setSelectedSlot(null);
         } catch (error: unknown) {
             if (axios.isAxiosError(error)) {
                 const status = error.response?.status;
@@ -182,120 +185,159 @@ export default function DoctorAvailabilityScreen({ route }: Props) {
     const showSlots = !loading && !error && slots.length > 0;
 
     return (
-        <ScrollView className="flex-1 bg-white px-5">
-
-            {/* Doctor and clinic details */}
-            <View className="mt-6 rounded-xl border border-blue-100 bg-blue-50 p-5">
-                <Text className="text-xl font-bold text-blue-900">
-                    {doctorName}
-                </Text>
-
-                <Text className="mt-2 text-gray-600">
-                    {clinicName}
-                </Text>
-            </View>
-
-            {/* Date selection */}
-            <Text className="mt-7 text-xl font-bold text-gray-900">
-                Select Appointment Date
-            </Text>
-
-            <Pressable
-                onPress={() => setShowDatePicker(true)}
-                className="mt-3 rounded-xl border border-gray-300 bg-white p-4"
+        <View className="flex-1 bg-gray-50">
+            <ScrollView
+                className="flex-1 px-5"
+                contentContainerStyle={{ paddingBottom: 25 }}
             >
-                <Text className="text-base font-semibold text-blue-700">
-                    {formatDate(selectedDate)}
+
+                {/* Doctor and clinic details */}
+                <View className="mt-6 rounded-xl border border-blue-100 bg-blue-50 p-5">
+                    <Text className="text-xl font-bold text-blue-900">
+                        {doctorName}
+                    </Text>
+
+                    <Text className="mt-2 text-gray-600">
+                        {clinicName}
+                    </Text>
+                </View>
+
+                {/* Date selection */}
+                <Text className="mt-7 text-xl font-bold text-gray-900">
+                    Select Appointment Date
                 </Text>
 
-                <Text className="mt-1 text-sm text-gray-500">
-                    Tap here to change appointment date
+                <Pressable
+                    onPress={() => setShowDatePicker(true)}
+                    className="mt-3 rounded-xl border border-gray-300 bg-white p-4"
+                >
+                    <Text className="text-base font-semibold text-blue-700">
+                        {formatDate(selectedDate)}
+                    </Text>
+
+                    <Text className="mt-1 text-sm text-gray-500">
+                        Tap here to change appointment date
+                    </Text>
+                </Pressable>
+
+                {/* Show date picker only after tapping the date button */}
+                {showDatePicker && (
+                    <DateTimePicker
+                        value={selectedDate}
+                        mode="date"
+                        display="default"
+                        minimumDate={new Date()}
+                        onChange={handleDateChange}
+                    />
+                )}
+
+                {/* Available time slots */}
+                <Text className="mt-7 text-xl font-bold text-gray-900">
+                    Available Time Slots
                 </Text>
-            </Pressable>
 
-            {/* Show date picker only after tapping the date button */}
-            {showDatePicker && (
-                <DateTimePicker
-                    value={selectedDate}
-                    mode="date"
-                    display="default"
-                    minimumDate={new Date()}
-                    onChange={handleDateChange}
-                />
-            )}
+                {loading && (
+                    <ActivityIndicator
+                        size="large"
+                        color="#2563EB"
+                        className="mt-6"
+                    />
+                )}
 
-            {/* Available time slots */}
-            <Text className="mt-7 text-xl font-bold text-gray-900">
-                Available Time Slots
-            </Text>
+                {!loading && error !== "" && (
+                    <Text className="mt-4 text-red-600">
+                        {error}
+                    </Text>
+                )}
 
-            {loading && (
-                <ActivityIndicator
-                    size="large"
-                    color="#2563EB"
-                    className="mt-6"
-                />
-            )}
+                {showEmptyState && (
+                    <Text className="mt-4 text-gray-500">
+                        No available slots for this date.
+                        Please select another date.
+                    </Text>
+                )}
 
-            {!loading && error !== "" && (
-                <Text className="mt-4 text-red-600">
-                    {error}
-                </Text>
-            )}
 
-            {showEmptyState && (
-                <Text className="mt-4 text-gray-500">
-                    No available slots for this date.
-                    Please select another date.
-                </Text>
-            )}
+                {showSlots && (
+                    <View className="mt-4 flex-row flex-wrap">
+                        {slots.map((slot) => {
+                            const isSelected =
+                                selectedSlot?.startTime === slot.startTime;
 
-            {showSlots && (
-                <View className="mt-4 flex-row flex-wrap">
-                    {slots.map((slot) => {
-                        const isSelected =
-                            selectedSlot?.startTime === slot.startTime;
-
-                        return (
-                            <Pressable
-                                key={slot.startTime}
-                                onPress={() => setSelectedSlot(slot)}
-                                className={`mb-3 mr-3 rounded-lg border px-4 py-3 ${isSelected
-                                    ? "border-blue-600 bg-blue-600"
-                                    : "border-green-200 bg-green-50"
-                                    }`}
-                            >
-                                <Text
-                                    className={`font-semibold ${isSelected
-                                        ? "text-white"
-                                        : "text-green-800"
+                            return (
+                                <Pressable
+                                    key={slot.startTime}
+                                    disabled={slot.isBooked || booking}
+                                    onPress={() => setSelectedSlot(slot)}
+                                    className={`mb-3 mr-3 rounded-xl border px-4 py-3 ${slot.isBooked
+                                        ? "border-red-200 bg-red-100"
+                                        : isSelected
+                                            ? "border-blue-600 bg-blue-600"
+                                            : "border-green-200 bg-green-50"
                                         }`}
                                 >
-                                    {slot.startTime} - {slot.endTime}
-                                </Text>
-                            </Pressable>
-                        );
-                    })}
+                                    <Text
+                                        className={`font-semibold ${slot.isBooked
+                                            ? "text-red-700"
+                                            : isSelected
+                                                ? "text-white"
+                                                : "text-green-800"
+                                            }`}
+                                    >
+                                        {slot.startTime} - {slot.endTime}
+                                    </Text>
 
-                    {selectedSlot && (
-                        <Pressable
-                            onPress={handleBookAppointment}
-                            disabled={booking}
-                            className={`mt-6 mb-8 rounded-xl p-4 ${booking ? "bg-gray-400" : "bg-blue-600"
-                                }`}
-                        >
-                            {booking ? (
-                                <ActivityIndicator color="#FFFFFF" />
-                            ) : (
-                                <Text className="text-center text-base font-bold text-white">
-                                    Book Appointment
-                                </Text>
-                            )}
-                        </Pressable>
+                                    <Text
+                                        className={`mt-1 text-xs ${slot.isBooked
+                                            ? "text-red-700"
+                                            : isSelected
+                                                ? "text-blue-100"
+                                                : "text-green-700"
+                                            }`}
+                                    >
+                                        {slot.isBooked
+                                            ? "Booked"
+                                            : isSelected
+                                                ? "Selected"
+                                                : "Available"}
+                                    </Text>
+                                </Pressable>
+                            );
+                        })}
+                    </View>
+                )}
+
+
+
+            </ScrollView>
+
+            {/* Fixed booking button */}
+            <View className="px-4 pt-3 pb-3">
+                <Pressable
+                    onPress={handleBookAppointment}
+                    disabled={!selectedSlot || booking || selectedSlot.isBooked}
+                    className={`w-full items-center justify-center border py-3 ${!selectedSlot || booking || selectedSlot.isBooked
+                        ? "border-gray-400 bg-gray-400"
+                        : "border-blue-600 bg-blue-600"
+                        }`}
+                >
+                    {booking ? (
+                        <View className="flex-row items-center">
+                            <ActivityIndicator color="#FFFFFF" />
+                            <Text className="ml-3 font-bold text-white">
+                                Booking your appointment...
+                            </Text>
+                        </View>
+                    ) : (
+                        <Text className="text-base font-bold text-white">
+                            {selectedSlot
+                                ? "Book Appointment"
+                                : "Select an Available Slot"}
+                        </Text>
                     )}
-                </View>
-            )}
+                </Pressable>
+            </View>
+        </View >
 
-        </ScrollView>
     );
 }

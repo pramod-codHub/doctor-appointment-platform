@@ -6,6 +6,7 @@ import Doctor from "../models/Doctor";
 import Clinic from "../models/Clinic";
 import DoctorAvailability from "../models/DoctorAvailability";
 import { authenticateDoctorToken } from "../middleware/doctorAuthMiddleware";
+import Appointment from "../models/Appointment";
 const router = Router();
 
 // POST: Create doctor availability
@@ -667,6 +668,25 @@ router.get("/slots", async (req, res) => {
       }
     }
 
+    // Find appointments that are already booked or awaiting approval.
+const bookedAppointments = await Appointment.find({
+  doctor: doctorId,
+  clinic: clinicId,
+  appointmentDate: date,
+  status: { $in: ["pending", "approved"] },
+}).select("startTime -_id");
+
+// Create a list of booked start times.
+const bookedStartTimes = new Set(
+  bookedAppointments.map((appointment) => appointment.startTime)
+);
+
+// Mark each generated slot as booked or available.
+const slotsWithStatus = slots.map((slot) => ({
+  ...slot,
+  isBooked: bookedStartTimes.has(slot.startTime),
+}));
+
     // 11. Return generated slots
     return res.status(200).json({
       success: true,
@@ -675,8 +695,8 @@ router.get("/slots", async (req, res) => {
       dayOfWeek,
       doctor: doctor.name,
       clinic: clinic.name,
-      count: slots.length,
-      slots,
+      count: slotsWithStatus.length,
+      slots: slotsWithStatus,
     });
   } catch (error) {
     console.error("Generate slots error:", error);
