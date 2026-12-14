@@ -10,18 +10,19 @@ import {
   ScrollView,
   RefreshControl,
 } from "react-native";
-
+import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
 import * as SecureStore from "expo-secure-store";
 
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import type { RootStackParamList } from "../navigation/types";
+import { CommonActions } from "@react-navigation/native";
+import type { HomeStackParamList } from "../navigation/types";
 
 import API_BASE_URL from "../config/api";
 import { useFocusEffect } from "@react-navigation/native";
 
 type Props = NativeStackScreenProps<
-  RootStackParamList,
+  HomeStackParamList,
   "Dashboard"
 >;
 
@@ -68,6 +69,15 @@ export default function DashboardScreen({ navigation }: Props) {
   const [updatingAppointmentId, setUpdatingAppointmentId] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  const navigateToLogin = () => {
+    navigation.getParent()?.getParent()?.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: "Login" }],
+      })
+    );
+  };
+
   const loadDashboard = useCallback(async () => {
     try {
       // 1. Get saved doctor token
@@ -76,7 +86,7 @@ export default function DashboardScreen({ navigation }: Props) {
       );
 
       if (!token) {
-        navigation.replace("Login");
+        navigateToLogin()
         return;
       }
 
@@ -309,10 +319,16 @@ export default function DashboardScreen({ navigation }: Props) {
     );
   };
 
+
   return (
     <ScrollView
-      className="flex-1 bg-gray-100"
-      contentContainerStyle={{ padding: 20 }}
+      className="flex-1 bg-[#F3F6FC]"
+      contentContainerStyle={{
+        paddingHorizontal: 16,
+        paddingTop: 18,
+        paddingBottom: 30,
+      }}
+      showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -321,161 +337,373 @@ export default function DashboardScreen({ navigation }: Props) {
       }
     >
       {/* Header */}
-      <View className="flex-row items-center justify-between">
-        <View>
+      <View className="mb-5 flex-row items-center justify-between">
+        <View className="flex-1">
           <Text className="text-sm text-gray-500">
             Welcome back,
           </Text>
 
-          <Text className="text-2xl font-bold text-blue-900">
-            {doctor?.name || "Doctor"}
+          <Text className="mt-1 text-2xl font-bold text-[#173B70]">
+            Dr. {doctor?.name || "Doctor"}
+          </Text>
+
+          <Text className="mt-1 text-sm text-gray-500">
+            {doctor?.specialty || "Medical Specialist"}
           </Text>
         </View>
 
         <View className="flex-row items-center gap-2">
           <Pressable
             onPress={() => navigation.navigate("Notifications")}
-            className="rounded-lg bg-blue-100 px-3 py-2"
+            className="h-11 w-11 items-center justify-center rounded-2xl border border-blue-100 bg-white"
+            style={{
+              elevation: 3,
+              shadowColor: "#64748b",
+              shadowOpacity: 0.10,
+              shadowRadius: 5,
+            }}
           >
-            <Text className="font-semibold text-blue-700">
-              Notifications {unreadCount > 0 ? `(${unreadCount})` : ""}
-            </Text>
+            <Ionicons
+              name="notifications-outline"
+              size={23}
+              color="#2563EB"
+            />
+
+            {unreadCount > 0 && (
+              <View className="absolute right-1 top-1 h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1">
+                <Text className="text-[9px] font-bold text-white">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </Text>
+              </View>
+            )}
           </Pressable>
 
           <Pressable
             onPress={handleLogout}
-            className="rounded-lg bg-red-100 px-3 py-2"
+            className="h-11 w-11 items-center justify-center rounded-2xl border border-red-100 bg-white"
+            style={{ elevation: 3 }}
           >
-            <Text className="font-semibold text-red-600">
-              Logout
-            </Text>
+            <Ionicons
+              name="log-out-outline"
+              size={23}
+              color="#DC2626"
+            />
           </Pressable>
         </View>
       </View>
 
-      {/* Doctor Profile */}
-      <View className="mt-6 rounded-xl bg-white p-5">
+      {/* Doctor Profile Card */}
+      <View
+        className="mb-5 overflow-hidden rounded-3xl border border-white p-5"
+        style={{
+          backgroundColor: "rgba(255,255,255,0.88)",
+          elevation: 5,
+          shadowColor: "#64748b",
+          shadowOpacity: 0.12,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: 5 },
+        }}
+      >
+        <View className="flex-row items-center">
+          <View className="mr-4 h-14 w-14 items-center justify-center rounded-2xl bg-blue-100">
+            <Ionicons
+              name="person"
+              size={30}
+              color="#2563EB"
+            />
+          </View>
+
+          <View className="flex-1">
+            <Text className="text-lg font-bold text-gray-900">
+              Professional Profile
+            </Text>
+            <Text className="mt-1 text-sm text-gray-500">
+              {doctor?.qualification || "Qualification"}
+            </Text>
+          </View>
+
+          <Pressable
+            onPress={() => navigation.getParent()?.navigate("Profile")}
+            className="rounded-xl bg-blue-50 p-3"
+          >
+            <Ionicons
+              name="create-outline"
+              size={21}
+              color="#2563EB"
+            />
+          </Pressable>
+        </View>
+
+        <View className="my-4 h-px bg-gray-100" />
+
+        <View className="flex-row justify-between">
+          <View className="flex-1">
+            <Text className="text-xs text-gray-500">
+              Experience
+            </Text>
+            <Text className="mt-1 text-base font-bold text-gray-800">
+              {doctor?.experience || 0} Years
+            </Text>
+          </View>
+
+          <View className="flex-1">
+            <Text className="text-xs text-gray-500">
+              Specialty
+            </Text>
+            <Text className="mt-1 text-base font-bold text-gray-800">
+              {doctor?.specialty || "N/A"}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Overview */}
+      <View className="mb-3 flex-row items-center justify-between">
         <Text className="text-lg font-bold text-gray-900">
-          My Profile
+          Overview
         </Text>
 
-        <Text className="mt-3 text-gray-600">
-          Specialty: {doctor?.specialty}
-        </Text>
-
-        <Text className="mt-2 text-gray-600">
-          Qualification: {doctor?.qualification}
-        </Text>
-
-        <Text className="mt-2 text-gray-600">
-          Experience: {doctor?.experience} years
-        </Text>
-
-        <Text className="mt-2 text-gray-600">
-          Mobile: {doctor?.mobile}
+        <Text className="text-xs text-gray-500">
+          Appointment summary
         </Text>
       </View>
 
-      <Pressable
-        onPress={() => navigation.navigate("Profile")}
-        className="mt-3 rounded-xl bg-purple-600 p-4"
-      >
-        <Text className="text-center font-bold text-white">
-          My Profile
-        </Text>
-      </Pressable>
+      {/* Statistics Cards */}
+      <View className="mb-6 flex-row gap-3">
+        <View
+          className="flex-1 rounded-3xl p-4"
+          style={{
+            backgroundColor: "#2563EB",
+            minHeight: 125,
+            elevation: 5,
+            shadowColor: "#2563EB",
+            shadowOpacity: 0.22,
+            shadowRadius: 9,
+          }}
+        >
+          <View className="h-9 w-9 items-center justify-center rounded-xl bg-white/20">
+            <Ionicons
+              name="calendar-outline"
+              size={21}
+              color="white"
+            />
+          </View>
 
-      {/* Dashboard Statistics */}
-      <Pressable
-        onPress={() => navigation.navigate("Appointments")}
-        className="mt-3 rounded-xl bg-green-600 p-4"
-      >
-        <Text className="text-center font-bold text-white">
-          View All Appointments
-        </Text>
-      </Pressable>
-      <Text className="mb-3 mt-6 text-lg font-bold text-gray-900">
-        Overview
-      </Text>
-      {/* Navigate to Patients Screen */}
-      <Pressable
-        onPress={() => navigation.navigate("Patients")}
-        className="mt-6 rounded-xl bg-blue-600 p-4"
-      >
-        <Text className="text-center text-base font-bold text-white">
-          View All Patients
-        </Text>
-      </Pressable>
-
-      <View className="flex-row gap-3">
-        <View className="flex-1 rounded-xl bg-blue-600 p-4">
-          <Text className="text-sm text-white">
+          <Text className="mt-3 text-xs font-medium text-blue-100">
             Today's Appointments
           </Text>
 
-          <Text className="mt-2 text-3xl font-bold text-white">
+          <Text className="mt-1 text-3xl font-bold text-white">
             {todaysAppointments.length}
           </Text>
         </View>
 
-        <View className="flex-1 rounded-xl bg-orange-500 p-4">
-          <Text className="text-sm text-white">
+        <View
+          className="flex-1 rounded-3xl p-4"
+          style={{
+            backgroundColor: "#F28B32",
+            minHeight: 125,
+            elevation: 5,
+            shadowColor: "#F28B32",
+            shadowOpacity: 0.20,
+            shadowRadius: 9,
+          }}
+        >
+          <View className="h-9 w-9 items-center justify-center rounded-xl bg-white/20">
+            <Ionicons
+              name="time-outline"
+              size={21}
+              color="white"
+            />
+          </View>
+
+          <Text className="mt-3 text-xs font-medium text-orange-50">
             Pending Requests
           </Text>
 
-          <Text className="mt-2 text-3xl font-bold text-white">
+          <Text className="mt-1 text-3xl font-bold text-white">
             {pendingCount}
           </Text>
         </View>
       </View>
 
-      {/* Today's Appointments */}
-      <Text className="mb-3 mt-6 text-lg font-bold text-gray-900">
-        Today's Appointments
+      {/* Quick Actions */}
+      <Text className="mb-3 text-lg font-bold text-gray-900">
+        Quick Actions
       </Text>
 
+      <View className="mb-6 flex-row gap-3">
+        <Pressable
+          onPress={() => navigation.navigate("Patients")}
+          className="flex-1 flex-row items-center rounded-2xl border border-white bg-white p-4"
+          style={{
+            elevation: 3,
+            shadowColor: "#64748b",
+            shadowOpacity: 0.08,
+            shadowRadius: 7,
+          }}
+        >
+          <View className="mr-3 h-11 w-11 items-center justify-center rounded-xl bg-blue-50">
+            <Ionicons
+              name="people-outline"
+              size={23}
+              color="#2563EB"
+            />
+          </View>
+
+          <View className="flex-1">
+            <Text className="font-bold text-gray-800">
+              Patients
+            </Text>
+            <Text className="mt-1 text-xs text-gray-500">
+              View patients
+            </Text>
+          </View>
+        </Pressable>
+
+        <Pressable
+          onPress={() => navigation.getParent()?.navigate("Appointments")}
+          className="flex-1 flex-row items-center rounded-2xl border border-white bg-white p-4"
+          style={{
+            elevation: 3,
+            shadowColor: "#64748b",
+            shadowOpacity: 0.08,
+            shadowRadius: 7,
+          }}
+        >
+          <View className="mr-3 h-11 w-11 items-center justify-center rounded-xl bg-green-50">
+            <Ionicons
+              name="calendar-clear-outline"
+              size={22}
+              color="#16A34A"
+            />
+          </View>
+
+          <View className="flex-1">
+            <Text className="font-bold text-gray-800">
+              Appointments
+            </Text>
+            <Text className="mt-1 text-xs text-gray-500">
+              Manage bookings
+            </Text>
+          </View>
+        </Pressable>
+      </View>
+
+      {/* Today's Appointments */}
+      <View className="mb-3 flex-row items-center justify-between">
+        <Text className="text-lg font-bold text-gray-900">
+          Today's Appointments
+        </Text>
+
+        <Pressable
+          onPress={() => navigation.getParent()?.navigate("Appointments")}
+        >
+          <Text className="text-sm font-semibold text-blue-600">
+            View All
+          </Text>
+        </Pressable>
+      </View>
+
       {todaysAppointments.length === 0 ? (
-        <View className="rounded-xl bg-white p-5">
-          <Text className="text-center text-gray-500">
-            No appointments scheduled for today.
+        <View
+          className="items-center rounded-3xl border border-white bg-white px-5 py-8"
+          style={{ elevation: 3 }}
+        >
+          <View className="mb-3 h-14 w-14 items-center justify-center rounded-full bg-blue-50">
+            <Ionicons
+              name="calendar-outline"
+              size={28}
+              color="#2563EB"
+            />
+          </View>
+
+          <Text className="font-semibold text-gray-800">
+            No appointments today
+          </Text>
+
+          <Text className="mt-1 text-center text-sm text-gray-500">
+            Your scheduled appointments will appear here.
           </Text>
         </View>
       ) : (
         todaysAppointments.map((appointment) => (
           <View
             key={appointment._id}
-            className="mb-3 rounded-xl bg-white p-4"
+            className="mb-3 rounded-3xl border border-white bg-white p-4"
+            style={{
+              elevation: 4,
+              shadowColor: "#64748b",
+              shadowOpacity: 0.09,
+              shadowRadius: 9,
+              shadowOffset: { width: 0, height: 3 },
+            }}
           >
-            <Text className="text-lg font-bold text-gray-900">
-              {appointment.patient?.name || "Patient"}
-            </Text>
+            <View className="flex-row items-center justify-between">
+              <View className="flex-1 flex-row items-center">
+                <View className="mr-3 h-12 w-12 items-center justify-center rounded-2xl bg-blue-50">
+                  <Ionicons
+                    name="person-outline"
+                    size={24}
+                    color="#2563EB"
+                  />
+                </View>
 
-            <Text className="mt-2 text-gray-600">
-              Mobile: {appointment.patient?.mobile || "N/A"}
-            </Text>
+                <View className="flex-1">
+                  <Text className="text-base font-bold text-gray-900">
+                    {appointment.patient?.name || "Patient"}
+                  </Text>
+                  <Text className="mt-1 text-xs text-gray-500">
+                    {appointment.patient?.mobile || "N/A"}
+                  </Text>
+                </View>
+              </View>
 
-            <Text className="mt-2 text-gray-600">
-              Time: {appointment.startTime} - {appointment.endTime}
-            </Text>
-
-            <Text className="mt-2 text-gray-600">
-              Clinic: {appointment.clinic?.name || "N/A"}
-            </Text>
-
-            <View className="mt-3 self-start rounded-full bg-gray-100 px-3 py-1">
-              <Text
-                className={`font-semibold ${appointment.status === "approved"
-                  ? "text-green-600"
+              <View
+                className={`rounded-full px-3 py-1 ${appointment.status === "approved"
+                  ? "bg-green-50"
                   : appointment.status === "pending"
-                    ? "text-orange-600"
-                    : appointment.status === "rejected"
-                      ? "text-red-600"
-                      : "text-gray-600"
+                    ? "bg-orange-50"
+                    : "bg-red-50"
                   }`}
               >
-                {appointment.status.toUpperCase()}
+                <Text
+                  className={`text-xs font-bold ${appointment.status === "approved"
+                    ? "text-green-700"
+                    : appointment.status === "pending"
+                      ? "text-orange-700"
+                      : "text-red-700"
+                    }`}
+                >
+                  {appointment.status.toUpperCase()}
+                </Text>
+              </View>
+            </View>
+
+            <View className="my-4 h-px bg-gray-100" />
+
+            <View className="flex-row items-center">
+              <Ionicons
+                name="time-outline"
+                size={17}
+                color="#64748B"
+              />
+              <Text className="ml-2 text-sm text-gray-600">
+                {appointment.startTime} - {appointment.endTime}
               </Text>
             </View>
+
+            <View className="mt-2 flex-row items-center">
+              <Ionicons
+                name="location-outline"
+                size={17}
+                color="#64748B"
+              />
+              <Text className="ml-2 flex-1 text-sm text-gray-600">
+                {appointment.clinic?.name || "N/A"}
+              </Text>
+            </View>
+
             {appointment.status === "pending" && (
               <View className="mt-4 flex-row gap-3">
                 <Pressable
@@ -483,9 +711,9 @@ export default function DashboardScreen({ navigation }: Props) {
                   onPress={() =>
                     updateAppointmentStatus(appointment._id, "approve")
                   }
-                  className="flex-1 rounded-lg bg-green-600 p-3"
+                  className="flex-1 items-center rounded-xl bg-green-600 py-3"
                 >
-                  <Text className="text-center font-bold text-white">
+                  <Text className="font-bold text-white">
                     {updatingAppointmentId === appointment._id
                       ? "Please wait..."
                       : "Approve"}
@@ -497,9 +725,9 @@ export default function DashboardScreen({ navigation }: Props) {
                   onPress={() =>
                     updateAppointmentStatus(appointment._id, "reject")
                   }
-                  className="flex-1 rounded-lg bg-red-600 p-3"
+                  className="flex-1 items-center rounded-xl bg-red-50 py-3"
                 >
-                  <Text className="text-center font-bold text-white">
+                  <Text className="font-bold text-red-600">
                     Reject
                   </Text>
                 </Pressable>
@@ -510,4 +738,5 @@ export default function DashboardScreen({ navigation }: Props) {
       )}
     </ScrollView>
   );
+
 }
