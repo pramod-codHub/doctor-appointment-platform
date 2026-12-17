@@ -54,7 +54,7 @@ export default function OTPScreen({ route, navigation }: Props) {
                 JSON.stringify(response.data.doctor)
             );
 
-            navigation.replace("Dashboard");
+            navigation.replace("MainTabs");
 
         } catch (error: unknown) {
             if (axios.isAxiosError(error)) {

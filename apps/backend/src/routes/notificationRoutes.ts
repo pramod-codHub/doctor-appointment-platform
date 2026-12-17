@@ -65,12 +65,15 @@ router.patch("/doctor/:id/read", authenticateDoctorToken, async (req, res) => {
     const { id } = req.params;
     const doctorId = res.locals.doctorId;
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({
+   if (
+    typeof id !== "string" ||
+    !mongoose.Types.ObjectId.isValid(id)
+) {
+    return res.status(400).json({
         success: false,
-        message: "Invalid notification ID.",
-      });
-    }
+        message: "Invalid ID.",
+    });
+}
 
     const notification = await Notification.findOneAndUpdate(
       { _id: id, doctor: doctorId },

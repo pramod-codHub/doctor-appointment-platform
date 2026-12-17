@@ -695,12 +695,15 @@ router.patch(
       const doctorId = res.locals.doctorId;
 
       // 1. Validate appointment ID
-      if (!mongoose.Types.ObjectId.isValid(id)) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid appointment ID.",
-        });
-      }
+      if (
+    typeof id !== "string" ||
+    !mongoose.Types.ObjectId.isValid(id)
+) {
+    return res.status(400).json({
+        success: false,
+        message: "Invalid ID.",
+    });
+}
 
       // 2. Check that this appointment belongs to the logged-in doctor
       const appointment = await Appointment.findOne({
@@ -774,12 +777,15 @@ router.patch(
       const doctorId = res.locals.doctorId;
 
       // 1. Validate appointment ID
-      if (!mongoose.Types.ObjectId.isValid(id)) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid appointment ID.",
-        });
-      }
+     if (
+    typeof id !== "string" ||
+    !mongoose.Types.ObjectId.isValid(id)
+) {
+    return res.status(400).json({
+        success: false,
+        message: "Invalid ID.",
+    });
+}
 
       // 2. Find appointment assigned to this doctor
       const appointment = await Appointment.findOne({
@@ -856,12 +862,15 @@ router.patch("/:id/cancel", authenticateToken, async (req, res) => {
     }
 
     // 1. Validate appointment ID
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({
+  if (
+    typeof id !== "string" ||
+    !mongoose.Types.ObjectId.isValid(id)
+) {
+    return res.status(400).json({
         success: false,
-        message: "Invalid appointment ID.",
-      });
-    }
+        message: "Invalid ID.",
+    });
+}
 
     // 2. Find appointment belonging to logged-in patient
     const appointment = await Appointment.findOne({
@@ -961,12 +970,15 @@ router.patch("/:id/reschedule", authenticateToken, async (req, res) => {
     }
 
     // 2. Validate appointment ID
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({
+   if (
+    typeof id !== "string" ||
+    !mongoose.Types.ObjectId.isValid(id)
+) {
+    return res.status(400).json({
         success: false,
-        message: "Invalid appointment ID.",
-      });
-    }
+        message: "Invalid ID.",
+    });
+}
 
     // 3. Validate required fields
     if (!appointmentDate || !startTime) {

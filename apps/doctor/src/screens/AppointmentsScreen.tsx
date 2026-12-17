@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, ComponentProps } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -130,13 +130,14 @@ export default function AppointmentsScreen() {
         return `${year}-${month}-${day}`;
     };
 
-    const handleDatePickerChange = (
-        event: { type: string },
-        date?: Date
-    ) => {
+    type DatePickerChangeHandler = NonNullable<
+        ComponentProps<typeof DateTimePicker>["onValueChange"]
+    >;
+
+    const handleDatePickerChange: DatePickerChangeHandler = (_event, date) => {
         setShowDatePicker(false);
 
-        if (event.type === "set" && date) {
+        if (date) {
             setSelectedDate(date);
             handleDateChange(formatApiDate(date));
         }
@@ -541,7 +542,7 @@ export default function AppointmentsScreen() {
                         value={selectedDate || new Date()}
                         mode="date"
                         display="default"
-                        onChange={handleDatePickerChange}
+                        onValueChange={handleDatePickerChange}
                     />
                 )}
             </View>

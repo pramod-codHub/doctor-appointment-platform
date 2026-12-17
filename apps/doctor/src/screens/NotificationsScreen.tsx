@@ -11,11 +11,14 @@ import {
 import axios from "axios";
 import * as SecureStore from "expo-secure-store";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-
-import type { RootStackParamList } from "../navigation/types";
+import { CommonActions } from "@react-navigation/native";
 import API_BASE_URL from "../config/api";
+import type { HomeStackParamList } from "../navigation/types";
 
-type Props = NativeStackScreenProps<RootStackParamList, "Notifications">;
+type Props = NativeStackScreenProps<
+    HomeStackParamList,
+    "Notifications"
+>;
 
 interface DoctorNotification {
     _id: string;
@@ -34,10 +37,19 @@ export default function NotificationsScreen({ navigation }: Props) {
     const [updatingId, setUpdatingId] = useState<string | null>(null);
     const [markingAll, setMarkingAll] = useState(false);
 
+    const navigateToLogin = () => {
+        navigation.getParent()?.getParent()?.dispatch(
+            CommonActions.reset({
+                index: 0,
+                routes: [{ name: "Login" }],
+            })
+        );
+    };
+
     const getAuthConfig = async () => {
         const token = await SecureStore.getItemAsync("doctorAuthToken");
         if (!token) {
-            navigation.replace("Login");
+            navigateToLogin()
             return null;
         }
         return { headers: { Authorization: `Bearer ${token}` } };
@@ -62,7 +74,7 @@ export default function NotificationsScreen({ navigation }: Props) {
             ) {
                 await SecureStore.deleteItemAsync("doctorAuthToken");
                 await SecureStore.deleteItemAsync("doctorProfile");
-                navigation.replace("Login");
+                navigateToLogin()
                 return;
             }
             Alert.alert("Error", "Unable to load notifications. Please try again.");
