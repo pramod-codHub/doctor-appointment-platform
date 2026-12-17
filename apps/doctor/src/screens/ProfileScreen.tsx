@@ -13,9 +13,9 @@ import {
 
 import axios from "axios";
 import * as SecureStore from "expo-secure-store";
-
-import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import type { RootStackParamList } from "../navigation/types";
+import { CommonActions } from "@react-navigation/native";
+import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
+import type { DoctorTabParamList } from "../navigation/types";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import API_BASE_URL from "../config/api";
 
@@ -47,10 +47,7 @@ const emptyCertificationForm: CertificationForm = {
 };
 
 
-type Props = NativeStackScreenProps<
-    RootStackParamList,
-    "Profile"
->;
+type Props = BottomTabScreenProps<DoctorTabParamList, "Profile">;
 
 interface Doctor {
     _id: string;
@@ -90,7 +87,14 @@ export default function ProfileScreen({ navigation }: Props) {
     const [certificationForm, setCertificationForm] =
         useState<CertificationForm>(emptyCertificationForm);
 
-
+    const navigateToLogin = () => {
+        navigation.getParent()?.dispatch(
+            CommonActions.reset({
+                index: 0,
+                routes: [{ name: "Login" }],
+            })
+        );
+    };
     // Fetch logged-in doctor's profile
     const loadProfile = useCallback(async () => {
         try {
@@ -99,7 +103,7 @@ export default function ProfileScreen({ navigation }: Props) {
             );
 
             if (!token) {
-                navigation.replace("Login");
+                navigateToLogin();
                 return;
             }
 
@@ -132,7 +136,7 @@ export default function ProfileScreen({ navigation }: Props) {
                 await SecureStore.deleteItemAsync("doctorAuthToken");
                 await SecureStore.deleteItemAsync("doctorProfile");
 
-                navigation.replace("Login");
+                navigateToLogin();
                 return;
             }
 
@@ -152,7 +156,7 @@ export default function ProfileScreen({ navigation }: Props) {
             const token = await SecureStore.getItemAsync("doctorAuthToken");
 
             if (!token) {
-                navigation.replace("Login");
+                navigateToLogin();
                 return;
             }
 
@@ -260,7 +264,7 @@ export default function ProfileScreen({ navigation }: Props) {
             const token = await SecureStore.getItemAsync("doctorAuthToken");
 
             if (!token) {
-                navigation.replace("Login");
+                navigateToLogin();
                 return;
             }
 
@@ -336,7 +340,7 @@ export default function ProfileScreen({ navigation }: Props) {
                             );
 
                             if (!token) {
-                                navigation.replace("Login");
+                                navigateToLogin();
                                 return;
                             }
 
@@ -407,7 +411,7 @@ export default function ProfileScreen({ navigation }: Props) {
             );
 
             if (!token) {
-                navigation.replace("Login");
+                navigateToLogin();
                 return;
             }
 

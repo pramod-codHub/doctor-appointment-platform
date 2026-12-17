@@ -271,12 +271,15 @@ router.put("/:id", authenticateDoctorToken, async (req, res) => {
     const { id } = req.params;
 
     // 1. Validate doctor ID
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({
+ if (
+    typeof id !== "string" ||
+    !mongoose.Types.ObjectId.isValid(id)
+) {
+    return res.status(400).json({
         success: false,
-        message: "Invalid doctor ID.",
-      });
-    }
+        message: "Invalid ID.",
+    });
+}
 
     // Verify that the logged-in doctor is updating their own profile.
 if (

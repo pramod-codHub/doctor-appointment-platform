@@ -86,8 +86,11 @@ function DoctorTabNavigator() {
             })}
         >
             <Tab.Screen
-                name="Home"
+                name="Dashboard"
                 component={HomeStackNavigator}
+                options={{
+                    tabBarLabel: "Home",
+                }}
             />
             <Tab.Screen
                 name="Appointments"

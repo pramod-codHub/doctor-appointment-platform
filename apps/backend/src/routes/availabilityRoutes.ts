@@ -260,12 +260,15 @@ router.put(
       const doctorId = res.locals.doctorId;
       const { id } = req.params;
 
-      if (!mongoose.Types.ObjectId.isValid(id)) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid schedule ID.",
-        });
-      }
+     if (
+    typeof id !== "string" ||
+    !mongoose.Types.ObjectId.isValid(id)
+) {
+    return res.status(400).json({
+        success: false,
+        message: "Invalid ID.",
+    });
+}
 
       const schedule = await DoctorAvailability.findOne({
         _id: id,
@@ -466,12 +469,15 @@ router.delete(
       const doctorId = res.locals.doctorId;
       const { id } = req.params;
 
-      if (!mongoose.Types.ObjectId.isValid(id)) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid schedule ID.",
-        });
-      }
+     if (
+    typeof id !== "string" ||
+    !mongoose.Types.ObjectId.isValid(id)
+) {
+    return res.status(400).json({
+        success: false,
+        message: "Invalid ID.",
+    });
+}
 
       const schedule = await DoctorAvailability.findOneAndDelete({
         _id: id,

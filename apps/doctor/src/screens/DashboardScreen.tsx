@@ -137,7 +137,7 @@ export default function DashboardScreen({ navigation }: Props) {
         await SecureStore.deleteItemAsync("doctorAuthToken");
         await SecureStore.deleteItemAsync("doctorProfile");
 
-        navigation.replace("Login");
+        navigateToLogin();
         return;
       }
 
@@ -153,7 +153,7 @@ export default function DashboardScreen({ navigation }: Props) {
       const token = await SecureStore.getItemAsync("doctorAuthToken");
 
       if (!token) {
-        navigation.replace("Login");
+        navigateToLogin();
         return;
       }
 
@@ -213,8 +213,7 @@ export default function DashboardScreen({ navigation }: Props) {
           onPress: async () => {
             await SecureStore.deleteItemAsync("doctorAuthToken");
             await SecureStore.deleteItemAsync("doctorProfile");
-
-            navigation.replace("Login");
+            navigateToLogin();
           },
         },
       ]
@@ -280,7 +279,7 @@ export default function DashboardScreen({ navigation }: Props) {
               );
 
               if (!token) {
-                navigation.replace("Login");
+                navigateToLogin();
                 return;
               }
 
