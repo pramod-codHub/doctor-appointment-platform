@@ -125,9 +125,12 @@ router.get(
 
 // 3. PATCH /doctor-applications/:id/approve
 // Approve application and create an active Doctor account.
+
 router.patch(
   "/doctor-applications/:id/approve",
   async (req: Request, res: Response) => {
+    let createdDoctorId: mongoose.Types.ObjectId | null = null;
+
     try {
       const id = getParamId(req.params.id);
 
@@ -138,6 +141,7 @@ router.patch(
         });
       }
 
+      // 1. Fetch the application.
       const application = await DoctorApplication.findById(id);
 
       if (!application) {
@@ -148,13 +152,13 @@ router.patch(
       }
 
       if (application.status !== "pending") {
-        return res.status(400).json({
+        return res.status(409).json({
           success: false,
           message: `Application is already ${application.status}.`,
         });
       }
 
-      // Prevent duplicate active Doctor accounts.
+      // 2. Check for an existing Doctor.
       const existingDoctor = await Doctor.findOne({
         mobile: application.mobile,
       });
@@ -166,7 +170,7 @@ router.patch(
         });
       }
 
-      // Verify that the selected clinics still exist and are active.
+      // 3. Validate clinics.
       if (!application.clinics.length) {
         return res.status(400).json({
           success: false,
@@ -190,15 +194,13 @@ router.patch(
         });
       }
 
-      // Claim the pending application to prevent repeated approval.
+      // 4. Atomically claim the pending application.
       const claimedApplication =
         await DoctorApplication.findOneAndUpdate(
           { _id: id, status: "pending" },
           {
             $set: {
-              status: "approved",
-              reviewedAt: new Date(),
-              rejectionReason: undefined,
+              status: "approving",
             },
           },
           { new: true }
@@ -212,6 +214,7 @@ router.patch(
       }
 
       try {
+        // 5. Create the Doctor account.
         const doctor = await Doctor.create({
           name: application.name,
           mobile: application.mobile,
@@ -219,16 +222,44 @@ router.patch(
           specialty: application.specialty,
           qualification: application.qualification,
           experience: application.experience,
+          medicalRegistrationNumber:
+            application.medicalRegistrationNumber,
+          registrationCouncil:
+            application.registrationCouncil,
           clinics: application.clinics,
           isActive: true,
           isMobileVerified: false,
         });
 
+        createdDoctorId = doctor._id;
+
+        // 6. Mark application approved.
+        const approvedApplication =
+          await DoctorApplication.findOneAndUpdate(
+            { _id: id, status: "approving" },
+            {
+              $set: {
+                status: "approved",
+                reviewedAt: new Date(),
+              },
+              $unset: {
+                rejectionReason: 1,
+              },
+            },
+            { new: true }
+          );
+
+        if (!approvedApplication) {
+          throw new Error(
+            "Failed to finalize doctor application approval."
+          );
+        }
+
         return res.status(200).json({
           success: true,
           message: "Doctor application approved successfully.",
           data: {
-            application: claimedApplication,
+            application: approvedApplication,
             doctor: {
               id: doctor._id,
               name: doctor.name,
@@ -238,19 +269,34 @@ router.patch(
           },
         });
       } catch (creationError) {
-        // Roll back application status if Doctor creation fails.
+        // 7. Compensate if account creation or finalization fails.
+        if (createdDoctorId) {
+          await Doctor.deleteOne({ _id: createdDoctorId });
+        }
+
         await DoctorApplication.updateOne(
-          { _id: id, status: "approved" },
+          { _id: id, status: "approving" },
           {
-            $set: { status: "pending" },
-            $unset: { reviewedAt: 1 },
+            $set: {
+              status: "pending",
+            },
+            $unset: {
+              reviewedAt: 1,
+            },
           }
         );
 
         throw creationError;
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Approve doctor application error:", error);
+
+      if (error?.code === 11000) {
+        return res.status(409).json({
+          success: false,
+          message: "A doctor with this mobile number already exists.",
+        });
+      }
 
       return res.status(500).json({
         success: false,
@@ -259,6 +305,7 @@ router.patch(
     }
   }
 );
+
 
 // 4. PATCH /doctor-applications/:id/reject
 // Reject application and save the reason.

@@ -7,7 +7,8 @@ export interface IDoctor extends Document {
   specialty: string;
   qualification: string;
   experience: number;
-
+  medicalRegistrationNumber: string;
+  registrationCouncil: string;
   clinics: {
     clinic: mongoose.Types.ObjectId;
     consultationFee: number;
@@ -24,6 +25,16 @@ export interface IDoctor extends Document {
 
 const doctorSchema = new Schema<IDoctor>(
   {
+    medicalRegistrationNumber: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    registrationCouncil: {
+      type: String,
+      required: true,
+      trim: true,
+    },
     name: {
       type: String,
       required: true,
@@ -80,7 +91,7 @@ const doctorSchema = new Schema<IDoctor>(
       type: Boolean,
       default: true,
     },
-        isMobileVerified: {
+    isMobileVerified: {
       type: Boolean,
       default: false,
     },
@@ -99,12 +110,15 @@ const doctorSchema = new Schema<IDoctor>(
       type: Number,
       default: 0,
     },
+
   },
   {
     timestamps: true,
   }
+
 );
 
+doctorSchema.index({ mobile: 1 }, { unique: true });
 const Doctor = mongoose.model<IDoctor>("Doctor", doctorSchema);
 
 export default Doctor;

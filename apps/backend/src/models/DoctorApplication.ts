@@ -4,6 +4,7 @@ import mongoose, { Schema, Document } from "mongoose";
 export type DoctorApplicationStatus =
   | "pending"
   | "approved"
+  | "approving"
   | "rejected";
 
 export interface IDoctorApplication extends Document {
@@ -100,7 +101,7 @@ const doctorApplicationSchema =
 
       status: {
         type: String,
-        enum: ["pending", "approved", "rejected"],
+        enum: ["pending", "approving", "approved", "rejected"],
         default: "pending",
       },
 
