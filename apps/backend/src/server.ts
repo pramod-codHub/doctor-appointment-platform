@@ -12,8 +12,9 @@ import appointmentRoutes from "./routes/appointmentRoutes";
 import doctorOtpRoutes from "./routes/doctorOtpRoutes";
 import certificationRoutes from "./routes/certificationRoutes";
 import notificationRoutes from "./routes/notificationRoutes";
-
-
+import adminAuthRoutes from "./routes/adminAuthRoutes";
+import adminRoutes from "./routes/adminRoutes";
+import doctorApplicationRoutes from "./routes/doctorApplicationRoutes";
 
 // Explicitly load apps/backend/.env.
 dotenv.config({
@@ -41,15 +42,15 @@ app.use("/api/appointments", appointmentRoutes);
 app.use("/api/doctor-auth", doctorOtpRoutes);
 app.use("/api/certifications", certificationRoutes);
 app.use("/api/notifications", notificationRoutes);
-
-
+app.use("/api/doctor-applications", doctorApplicationRoutes);
+app.use("/api/admin-auth", adminAuthRoutes);
+app.use("/api/admin", adminRoutes);
 app.get("/api/protected", authenticateToken, (_req, res) => {
   res.status(200).json({
     success: true,
     message: "You have accessed a protected route.",
   });
 });
-
 async function startServer() {
   try {
     console.log(
